@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useFacebookPostsInbox } from "@/hooks/useFacebookPostsInbox";
 import { FiSearch } from "react-icons/fi";
 import { HiOutlineChatBubbleLeftRight } from "react-icons/hi2";
 import { FacebookCommentCard } from "@/components/atoms/FacebookCommentCard";
@@ -10,15 +11,11 @@ import {
   FacebookCommentReplyPanel,
   type ReplyTarget,
 } from "@/components/sections/FacebookCommentReplyPanel";
-import { cloneAllDummyComments } from "@/lib/facebook/dummyComments";
-import { DUMMY_FACEBOOK_POSTS } from "@/lib/facebook/dummyPosts";
 import type {
   FacebookComment,
   FacebookPost,
   FacebookThreadReply,
 } from "@/lib/facebook/types";
-import { cloneAllDummyInstagramComments } from "@/lib/instagram/dummyComments";
-import { DUMMY_INSTAGRAM_POSTS } from "@/lib/instagram/dummyPosts";
 import { cn } from "@/lib/utils";
 
 export type SocialPostsPlatform = "facebook" | "instagram";
@@ -28,13 +25,9 @@ type CommentFilter = "all" | "replied-by-me";
 
 const PLATFORM_INBOX = {
   facebook: {
-    posts: DUMMY_FACEBOOK_POSTS,
-    cloneComments: cloneAllDummyComments,
     listAriaLabel: "Facebook inbox lists",
   },
   instagram: {
-    posts: DUMMY_INSTAGRAM_POSTS,
-    cloneComments: cloneAllDummyInstagramComments,
     listAriaLabel: "Instagram inbox lists",
   },
 } as const;
@@ -81,6 +74,8 @@ function PostsColumn({
   selectedPostId,
   isVisible,
   className,
+  isLoading = false,
+  errorMessage = null,
   onSelectPost,
   onPreviewImage,
 }: {
@@ -88,6 +83,8 @@ function PostsColumn({
   selectedPostId: string | null;
   isVisible: boolean;
   className?: string;
+  isLoading?: boolean;
+  errorMessage?: string | null;
   onSelectPost: (postId: string) => void;
   onPreviewImage: (post: FacebookPost) => void;
 }) {
@@ -133,9 +130,13 @@ function PostsColumn({
         {filtered.length === 0 ? (
           <div className="flex h-full min-h-32 items-center justify-center p-4">
             <p className="text-center text-sm text-gray-400">
-              {search.trim()
-                ? "No matching posts found."
-                : "No posts available yet."}
+              {isLoading
+                ? "Loading posts…"
+                : errorMessage
+                  ? errorMessage
+                  : search.trim()
+                    ? "No matching posts found."
+                    : "No posts available yet."}
             </p>
           </div>
         ) : (
@@ -161,6 +162,8 @@ function CommentsColumn({
   selectedPostId,
   isVisible,
   className,
+  isLoading = false,
+  errorMessage = null,
   onSelectComment,
 }: {
   comments: FacebookComment[];
@@ -169,6 +172,8 @@ function CommentsColumn({
   selectedPostId: string | null;
   isVisible: boolean;
   className?: string;
+  isLoading?: boolean;
+  errorMessage?: string | null;
   onSelectComment: (commentId: string) => void;
 }) {
   const [search, setSearch] = useState("");
@@ -199,11 +204,15 @@ function CommentsColumn({
 
   const emptyMessage = !selectedPostId
     ? "Select a post to see its comments."
-    : search.trim()
-      ? "No matching comments found."
-      : filter === "replied-by-me"
-        ? "No comments replied by you for this post."
-        : "No comments on this post yet.";
+    : isLoading
+      ? "Loading comments…"
+      : errorMessage
+        ? errorMessage
+        : search.trim()
+          ? "No matching comments found."
+          : filter === "replied-by-me"
+            ? "No comments replied by you for this post."
+            : "No comments on this post yet.";
 
   return (
     <div
@@ -294,7 +303,8 @@ interface FacebookPostsInboxSectionProps {
 
 /**
  * Social page comments inbox — Posts / Posts Comments + reply pane.
- * Used for Facebook and Instagram (dummy data until APIs are wired).
+ * Facebook and Instagram load posts + comments from SES.
+ * Replies are live for Facebook only (until Instagram replies API is wired).
  */
 export function FacebookPostsInboxSection({
   agentId,
@@ -302,7 +312,9 @@ export function FacebookPostsInboxSection({
   platform = "facebook",
 }: FacebookPostsInboxSectionProps) {
   const inbox = PLATFORM_INBOX[platform];
-  const posts = inbox.posts;
+  const isFacebook = platform === "facebook";
+  const livePosts = useFacebookPostsInbox(true, platform);
+  const posts = livePosts.posts;
 
   const [listTab, setListTab] = useState<FacebookListTab>("posts");
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
@@ -310,15 +322,17 @@ export function FacebookPostsInboxSection({
     null,
   );
   const [imagePreview, setImagePreview] = useState<FacebookPost | null>(null);
-  const [commentsByPost, setCommentsByPost] = useState(inbox.cloneComments);
+  const [commentsByPost, setCommentsByPost] = useState<
+    Record<string, FacebookComment[]>
+  >({});
 
   useEffect(() => {
     setListTab("posts");
     setSelectedPostId(null);
     setSelectedCommentId(null);
     setImagePreview(null);
-    setCommentsByPost(inbox.cloneComments());
-  }, [platform, inbox]);
+    setCommentsByPost({});
+  }, [platform]);
 
   const postComments = useMemo(
     () => (selectedPostId ? commentsByPost[selectedPostId] ?? [] : []),
@@ -356,10 +370,48 @@ export function FacebookPostsInboxSection({
     setSelectedPostId(postId);
     setSelectedCommentId(null);
     setListTab("comments");
+    const post = posts.find((item) => item.id === postId);
+    if (!post) return;
+    void livePosts.loadComments(post).then((result) => {
+      if (result.stale) return;
+      setCommentsByPost((prev) => ({
+        ...prev,
+        [postId]: result.ok ? result.comments : [],
+      }));
+      if (
+        result.ok &&
+        (result.likesCount !== undefined || result.commentsCount !== undefined)
+      ) {
+        setImagePreview((prev) =>
+          prev && prev.id === postId
+            ? {
+                ...prev,
+                likes: result.likesCount ?? prev.likes,
+                comments: result.commentsCount ?? prev.comments,
+              }
+            : prev,
+        );
+      }
+    });
   };
 
   const handleSelectComment = (commentId: string) => {
     setSelectedCommentId(commentId);
+    if (!isFacebook || !selectedPostId) return;
+    const comment = (commentsByPost[selectedPostId] ?? []).find(
+      (item) => item.id === commentId,
+    );
+    if (!comment) return;
+    void livePosts.loadReplies(comment).then((result) => {
+      if (result.stale) return;
+      updateComment(selectedPostId, commentId, (c) => ({
+        ...c,
+        thread: result.ok ? result.replies : [],
+        repliesCount: result.ok
+          ? Math.max(c.repliesCount, result.replies.length)
+          : c.repliesCount,
+      }));
+    });
   };
 
   const handleCloseThread = () => {
@@ -493,8 +545,12 @@ export function FacebookPostsInboxSection({
             selectedPostId={selectedPostId}
             isVisible={listTab === "posts"}
             className="xl:w-1/2 xl:border-r max-w-[400px]"
+            isLoading={livePosts.postsLoading}
+            errorMessage={livePosts.postsError}
             onSelectPost={handleSelectPost}
-            onPreviewImage={(post) => setImagePreview(post)}
+            onPreviewImage={(post) => {
+              if (post.imageUrl) setImagePreview(post);
+            }}
           />
           <CommentsColumn
             comments={postComments}
@@ -503,6 +559,14 @@ export function FacebookPostsInboxSection({
             selectedPostId={selectedPostId}
             isVisible={listTab === "comments"}
             className="xl:w-1/2 max-w-[400px]"
+            isLoading={livePosts.commentsLoadingPostId === selectedPostId}
+            errorMessage={
+              livePosts.commentsError &&
+              selectedPostId &&
+              (commentsByPost[selectedPostId]?.length ?? 0) === 0
+                ? livePosts.commentsError
+                : null
+            }
             onSelectComment={handleSelectComment}
           />
         </div>
@@ -520,6 +584,18 @@ export function FacebookPostsInboxSection({
             comment={selectedComment}
             agentId={agentId}
             agentName={agentName}
+            isLoadingReplies={
+              isFacebook &&
+              livePosts.repliesLoadingCommentId === selectedComment.id
+            }
+            repliesError={
+              isFacebook &&
+              livePosts.repliesError &&
+              livePosts.repliesLoadingCommentId === null &&
+              selectedComment.thread.length === 0
+                ? livePosts.repliesError
+                : null
+            }
             onCloseThread={handleCloseThread}
             onReopenThread={handleReopenThread}
             onSendReply={handleSendReply}

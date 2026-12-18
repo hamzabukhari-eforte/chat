@@ -121,7 +121,7 @@ function mapWaitingRows(
   }));
 }
 
-/** Messenger inbox monitor — KPIs from POST `/SES/SocialMedia/messenger/dashboard`. */
+/** Messenger inbox monitor — KPIs from POST `/SES/app/SocialMedia/messenger/dashboard`. */
 export function MessengerDashboardChartsPanel({
   supervisorUserId,
 }: {

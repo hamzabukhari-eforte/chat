@@ -1,5 +1,5 @@
 /**
- * POST `/SES/SocialMedia/instagram-inbox/dashboard` — Instagram supervisor dashboard payload.
+ * POST `/SES/app/SocialMedia/instagram-inbox/dashboard` — Instagram supervisor dashboard payload.
  *
  * Expected shape:
  * `{ chatStats: { activeCount, queueCount, totalChats, msgsSentCount, assignedCount,
@@ -11,7 +11,8 @@ import {
   SES_API_FETCH_CREDENTIALS,
 } from "@/lib/agent/sesApiOrigin";
 
-const DEFAULT_INSTAGRAM_INBOX_DASHBOARD_PATH = "/SES/SocialMedia/instagram-inbox/dashboard";
+const DEFAULT_INSTAGRAM_INBOX_DASHBOARD_PATH =
+  "/SES/app/SocialMedia/instagram-inbox/dashboard";
 
 function getInstagramDashboardUrl(): string {
   const fromEnv =

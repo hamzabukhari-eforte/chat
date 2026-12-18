@@ -1,5 +1,7 @@
 export interface FacebookPost {
   id: string;
+  /** SES `postIndex` sent to `loadCommentsByPostId`. Falls back to `id` when absent. */
+  postIndex?: string | number;
   imageUrl: string;
   caption: string;
   likes: number;
@@ -37,6 +39,8 @@ export interface FacebookThreadReply {
 
 export interface FacebookComment {
   id: string;
+  /** SES `commentIndex` sent to `loadRepliesByCommentId`. Falls back to `id`. */
+  commentIndex?: string | number;
   postId: string;
   authorName: string;
   authorAvatarUrl?: string | null;

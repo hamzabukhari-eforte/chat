@@ -58,6 +58,7 @@ export function FacebookPostImagePreviewModal({
             alt={captionText || "Post image"}
             fill
             unoptimized
+            referrerPolicy="no-referrer"
             sizes="90vw"
             className="object-contain"
           />

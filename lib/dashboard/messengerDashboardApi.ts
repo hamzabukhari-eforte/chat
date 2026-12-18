@@ -1,5 +1,5 @@
 /**
- * POST `/SES/SocialMedia/messenger/dashboard` — Messenger supervisor dashboard payload.
+ * POST `/SES/app/SocialMedia/messenger/dashboard` — Messenger supervisor dashboard payload.
  *
  * Expected shape:
  * `{ chatStats: { activeCount, queueCount, totalChats, msgsSentCount, assignedCount,
@@ -11,7 +11,8 @@ import {
   SES_API_FETCH_CREDENTIALS,
 } from "@/lib/agent/sesApiOrigin";
 
-const DEFAULT_MESSENGER_DASHBOARD_PATH = "/SES/SocialMedia/messenger/dashboard";
+const DEFAULT_MESSENGER_DASHBOARD_PATH =
+  "/SES/app/SocialMedia/messenger/dashboard";
 
 function getMessengerDashboardUrl(): string {
   const fromEnv =

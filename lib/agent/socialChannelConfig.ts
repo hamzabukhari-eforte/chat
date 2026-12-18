@@ -26,16 +26,7 @@ export interface SocialChannelChatConfig {
   };
 }
 
-/** Non-WhatsApp live inboxes use `/SES/SocialMedia/...` (no `app/` segment) until backend finalizes paths. */
-const SOCIAL_MEDIA_PATH_WITHOUT_APP = new Set<SocialChannelKey>([
-  "messenger",
-  "instagram-inbox",
-]);
-
 function socialMediaPath(segment: string, endpoint: string): string {
-  if (SOCIAL_MEDIA_PATH_WITHOUT_APP.has(segment as SocialChannelKey)) {
-    return `/SES/SocialMedia/${segment}/${endpoint}`;
-  }
   return `/SES/app/SocialMedia/${segment}/${endpoint}`;
 }
 

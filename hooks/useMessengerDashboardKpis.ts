@@ -16,7 +16,7 @@ export type UseMessengerDashboardKpisState = {
 };
 
 /**
- * Loads Messenger supervisor dashboard from POST `/SES/SocialMedia/messenger/dashboard`.
+ * Loads Messenger supervisor dashboard from POST `/SES/app/SocialMedia/messenger/dashboard`.
  * Auth uses session cookies (`credentials: "include"`).
  */
 export function useMessengerDashboardKpis(

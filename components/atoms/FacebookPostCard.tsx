@@ -44,24 +44,31 @@ export function FacebookPostCard({
           : "border-transparent hover:bg-gray-50",
       )}
     >
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onPreviewImage(post);
-        }}
-        className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-gray-100 ring-1 ring-gray-200 transition-opacity hover:opacity-90 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-500"
-        aria-label="Preview post image"
-      >
-        <Image
-          src={post.imageUrl}
-          alt=""
-          fill
-          unoptimized
-          sizes="56px"
-          className="object-cover"
-        />
-      </button>
+      {post.imageUrl ? (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onPreviewImage(post);
+          }}
+          className="relative h-14 w-14 shrink-0 cursor-pointer overflow-hidden rounded-lg bg-gray-100 ring-1 ring-gray-200 transition-opacity hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          aria-label="Preview post image"
+        >
+          <Image
+            src={post.imageUrl}
+            alt=""
+            fill
+            unoptimized
+            referrerPolicy="no-referrer"
+            sizes="56px"
+            className="object-cover"
+          />
+        </button>
+      ) : (
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-gray-100 px-1 text-center text-[10px] leading-tight text-gray-400 ring-1 ring-gray-200">
+          No image
+        </span>
+      )}
 
       <div className="min-w-0 flex-1">
         <p className="line-clamp-2 text-sm leading-snug text-gray-800">

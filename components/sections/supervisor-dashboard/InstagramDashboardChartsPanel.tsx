@@ -121,7 +121,7 @@ function mapWaitingRows(
   }));
 }
 
-/** Instagram inbox monitor — KPIs from POST `/SES/SocialMedia/instagram-inbox/dashboard`. */
+/** Instagram inbox monitor — KPIs from POST `/SES/app/SocialMedia/instagram-inbox/dashboard`. */
 export function InstagramDashboardChartsPanel({
   supervisorUserId,
 }: {

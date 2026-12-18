@@ -16,7 +16,7 @@ export type UseInstagramDashboardKpisState = {
 };
 
 /**
- * Loads Instagram supervisor dashboard from POST `/SES/SocialMedia/instagram-inbox/dashboard`.
+ * Loads Instagram supervisor dashboard from POST `/SES/app/SocialMedia/instagram-inbox/dashboard`.
  * Auth uses session cookies (`credentials: "include"`).
  */
 export function useInstagramDashboardKpis(

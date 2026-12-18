@@ -68,6 +68,8 @@ interface FacebookCommentReplyPanelProps {
   comment: FacebookComment;
   agentId: string;
   agentName: string;
+  isLoadingReplies?: boolean;
+  repliesError?: string | null;
   onCloseThread: () => void;
   onReopenThread: () => void;
   onSendReply: (text: string, target: ReplyTarget) => void;
@@ -212,6 +214,8 @@ export function FacebookCommentReplyPanel({
   comment,
   agentId,
   agentName,
+  isLoadingReplies = false,
+  repliesError = null,
   onCloseThread,
   onReopenThread,
   onSendReply,
@@ -328,14 +332,17 @@ export function FacebookCommentReplyPanel({
 
         <div className="mx-auto flex max-w-lg flex-col items-center px-4 pt-6 pb-4 text-center">
           <div className="relative h-56 w-56 overflow-hidden rounded-xl bg-gray-200 ring-1 ring-gray-200">
-            <Image
-              src={post.imageUrl}
-              alt=""
-              fill
-              unoptimized
-              sizes="240px"
-              className="object-cover"
-            />
+            {post.imageUrl ? (
+              <Image
+                src={post.imageUrl}
+                alt=""
+                fill
+                unoptimized
+                referrerPolicy="no-referrer"
+                sizes="240px"
+                className="object-cover"
+              />
+            ) : null}
           </div>
           <p className="mt-3 text-sm leading-relaxed font-medium text-gray-800">
             {post.caption}
@@ -399,7 +406,13 @@ export function FacebookCommentReplyPanel({
 
         {/* FB-style reply thread — nested by parent */}
         <div className="flex w-full flex-col gap-3 px-4 py-4 sm:px-6">
-          {replyTree.length === 0 ? (
+          {isLoadingReplies ? (
+            <p className="py-4 text-center text-sm text-gray-400">
+              Loading replies…
+            </p>
+          ) : repliesError && replyTree.length === 0 ? (
+            <p className="py-4 text-center text-sm text-gray-400">{repliesError}</p>
+          ) : replyTree.length === 0 ? (
             <p className="py-4 text-center text-sm text-gray-400">
               No replies yet.
             </p>
