@@ -303,8 +303,7 @@ interface FacebookPostsInboxSectionProps {
 
 /**
  * Social page comments inbox — Posts / Posts Comments + reply pane.
- * Facebook and Instagram load posts + comments from SES.
- * Replies are live for Facebook only (until Instagram replies API is wired).
+ * Facebook and Instagram load posts, comments, and replies from SES.
  */
 export function FacebookPostsInboxSection({
   agentId,
@@ -312,7 +311,6 @@ export function FacebookPostsInboxSection({
   platform = "facebook",
 }: FacebookPostsInboxSectionProps) {
   const inbox = PLATFORM_INBOX[platform];
-  const isFacebook = platform === "facebook";
   const livePosts = useFacebookPostsInbox(true, platform);
   const posts = livePosts.posts;
 
@@ -397,7 +395,7 @@ export function FacebookPostsInboxSection({
 
   const handleSelectComment = (commentId: string) => {
     setSelectedCommentId(commentId);
-    if (!isFacebook || !selectedPostId) return;
+    if (!selectedPostId) return;
     const comment = (commentsByPost[selectedPostId] ?? []).find(
       (item) => item.id === commentId,
     );
@@ -407,9 +405,7 @@ export function FacebookPostsInboxSection({
       updateComment(selectedPostId, commentId, (c) => ({
         ...c,
         thread: result.ok ? result.replies : [],
-        repliesCount: result.ok
-          ? Math.max(c.repliesCount, result.replies.length)
-          : c.repliesCount,
+        repliesCount: result.ok ? result.replies.length : c.repliesCount,
       }));
     });
   };
@@ -585,11 +581,9 @@ export function FacebookPostsInboxSection({
             agentId={agentId}
             agentName={agentName}
             isLoadingReplies={
-              isFacebook &&
               livePosts.repliesLoadingCommentId === selectedComment.id
             }
             repliesError={
-              isFacebook &&
               livePosts.repliesError &&
               livePosts.repliesLoadingCommentId === null &&
               selectedComment.thread.length === 0

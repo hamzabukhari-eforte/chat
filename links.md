@@ -133,6 +133,7 @@ Base path: `/SES/SocialMedia/instagram`
 |---|---|---|
 | Queue + assigned posts | `POST` | `/SES/SocialMedia/instagram/getQueueNAssignedPosts` |
 | Comments for a post | `POST` | `/SES/SocialMedia/instagram/loadCommentsByPostId` |
+| Replies for a comment | `POST` | `/SES/SocialMedia/instagram/loadRepliesByCommentId` |
 
 `getQueueNAssignedPosts` returns `queuePosts` with `postIndex`, `postId`, `imageURL`, `message`, `likesCount`, `commentCounts`, `sharesCount`, `postCreatedat`, `postType`.
 
@@ -144,7 +145,16 @@ Base path: `/SES/SocialMedia/instagram`
 
 Response uses `PostComments` with `commentIndex`, `commentId`, `message`, `commentFrom`, `commenterName`, `likesCount`, `commentCreatedat`.
 
+`loadRepliesByCommentId` body:
+
+```json
+{ "commentIndex": 18 }
+```
+
+Response uses `PostComments` with `replyIndex`, `replyId`, `reply`, `replyFrom`, `replierName`, `likesCount`, `replyCreatedat`.
+
 ### Full URLs (example host)
 
 - `http://10.0.10.42:8080/SES/SocialMedia/instagram/getQueueNAssignedPosts`
 - `http://10.0.10.42:8080/SES/SocialMedia/instagram/loadCommentsByPostId`
+- `http://10.0.10.42:8080/SES/SocialMedia/instagram/loadRepliesByCommentId`

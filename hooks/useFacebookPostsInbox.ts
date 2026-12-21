@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   fetchCommentsByPostIndex,
-  fetchFacebookRepliesByCommentIndex,
   fetchQueuePosts,
+  fetchRepliesByCommentIndex,
   type SocialPostsChannel,
 } from "@/lib/facebook/facebookPostsApi";
 import type {
@@ -14,9 +14,8 @@ import type {
 } from "@/lib/facebook/types";
 
 /**
- * Loads social page posts from `getQueueNAssignedPosts` and comments from
- * `loadCommentsByPostId`. Facebook also loads replies via
- * `loadRepliesByCommentId`.
+ * Loads social page posts from `getQueueNAssignedPosts`, comments from
+ * `loadCommentsByPostId`, and replies from `loadRepliesByCommentId`.
  */
 export function useFacebookPostsInbox(
   enabled: boolean,
@@ -137,15 +136,13 @@ export function useFacebookPostsInbox(
       | { ok: true; replies: FacebookThreadReply[]; stale: boolean }
       | { ok: false; stale: boolean }
     > => {
-      if (channel !== "facebook") {
-        return { ok: false, stale: false };
-      }
       const token = ++repliesRequest.current;
       setRepliesLoadingCommentId(comment.id);
       setRepliesError(null);
       try {
-        const replies = await fetchFacebookRepliesByCommentIndex(
+        const replies = await fetchRepliesByCommentIndex(
           comment.commentIndex ?? comment.id,
+          channel,
         );
         const stale = repliesRequest.current !== token;
         if (!stale) setRepliesLoadingCommentId(null);

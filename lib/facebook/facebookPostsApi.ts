@@ -9,6 +9,7 @@
  * Instagram:
  * POST `/SES/SocialMedia/instagram/getQueueNAssignedPosts`
  * POST `/SES/SocialMedia/instagram/loadCommentsByPostId` with `{ postIndex }`
+ * POST `/SES/SocialMedia/instagram/loadRepliesByCommentId` with `{ commentIndex }`
  *
  * Auth uses session cookies (`credentials: "include"`).
  */
@@ -38,6 +39,8 @@ const DEFAULT_INSTAGRAM_QUEUE_POSTS_PATH =
   "/SES/SocialMedia/instagram/getQueueNAssignedPosts";
 const DEFAULT_INSTAGRAM_LOAD_COMMENTS_PATH =
   "/SES/SocialMedia/instagram/loadCommentsByPostId";
+const DEFAULT_INSTAGRAM_LOAD_REPLIES_PATH =
+  "/SES/SocialMedia/instagram/loadRepliesByCommentId";
 
 function readEnv(key: string): string | undefined {
   if (typeof process === "undefined") return undefined;
@@ -95,6 +98,19 @@ export function getFacebookLoadRepliesUrl(): string {
     "NEXT_PUBLIC_FACEBOOK_LOAD_REPLIES_URL",
     DEFAULT_FACEBOOK_LOAD_REPLIES_PATH,
   );
+}
+
+export function getInstagramLoadRepliesUrl(): string {
+  return resolveUrl(
+    "NEXT_PUBLIC_INSTAGRAM_LOAD_REPLIES_URL",
+    DEFAULT_INSTAGRAM_LOAD_REPLIES_PATH,
+  );
+}
+
+export function getLoadRepliesUrl(channel: SocialPostsChannel): string {
+  return channel === "instagram"
+    ? getInstagramLoadRepliesUrl()
+    : getFacebookLoadRepliesUrl();
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -630,14 +646,27 @@ function collectReplyRows(json: unknown): Record<string, unknown>[] {
   ]);
 }
 
-export async function fetchFacebookRepliesByCommentIndex(
+export async function fetchRepliesByCommentIndex(
   commentIndex: string | number,
+  channel: SocialPostsChannel = "facebook",
 ): Promise<FacebookThreadReply[]> {
   const payloadIndex = sesIndexPayload(commentIndex);
-  const json = await postSes(getFacebookLoadRepliesUrl(), {
+  const json = await postSes(getLoadRepliesUrl(channel), {
     commentIndex: payloadIndex,
   });
   return collectReplyRows(json)
     .map((row, index) => mapThreadReply(row, index))
     .filter((reply): reply is FacebookThreadReply => reply !== null);
+}
+
+export async function fetchFacebookRepliesByCommentIndex(
+  commentIndex: string | number,
+): Promise<FacebookThreadReply[]> {
+  return fetchRepliesByCommentIndex(commentIndex, "facebook");
+}
+
+export async function fetchInstagramRepliesByCommentIndex(
+  commentIndex: string | number,
+): Promise<FacebookThreadReply[]> {
+  return fetchRepliesByCommentIndex(commentIndex, "instagram");
 }
